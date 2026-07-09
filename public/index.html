@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CREWLIKE — social deduction in space</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Titan+One&family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='80' font-size='80'>🛸</text></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="stars" aria-hidden="true"></div>
+<div id="scanlines" aria-hidden="true"></div>
+
+<!-- ============================== HOME ============================== -->
+<section id="screen-home" class="screen">
+  <div class="home-inner">
+    <h1 class="logo">CREW<span>LIKE</span></h1>
+    <p class="tagline">// SOCIAL DEDUCTION PROTOCOL v1.0</p>
+    <canvas id="parade" width="900" height="120" aria-hidden="true"></canvas>
+    <div class="panel home-panel">
+      <label class="field-label" for="name-input">CALLSIGN</label>
+      <input id="name-input" maxlength="12" placeholder="ENTER NAME" autocomplete="off" spellcheck="false">
+      <label class="field-label">SUIT COLOR</label>
+      <div id="color-picker" class="color-picker"></div>
+      <button id="btn-create" class="btn btn-primary">▸ HOST NEW GAME</button>
+      <div class="join-row">
+        <input id="code-input" maxlength="4" placeholder="CODE" autocomplete="off" spellcheck="false">
+        <button id="btn-join" class="btn btn-secondary">JOIN</button>
+      </div>
+    </div>
+    <p class="hint">WASD / ARROWS move &nbsp;·&nbsp; E use &nbsp;·&nbsp; R report &nbsp;·&nbsp; Q kill<br>
+    playing solo? add bots in the lobby &nbsp;·&nbsp; share the code with friends on your network</p>
+  </div>
+</section>
+
+<!-- ============================== LOBBY ============================== -->
+<section id="screen-lobby" class="screen hidden">
+  <div class="lobby-inner">
+    <div class="lobby-head">
+      <div>
+        <p class="field-label">GAME CODE — SHARE TO INVITE</p>
+        <div id="lobby-code" class="lobby-code" title="Click to copy">— — — —</div>
+      </div>
+      <div class="lobby-count"><span id="lobby-n">1</span>/12 CREW</div>
+    </div>
+    <div class="lobby-cols">
+      <div class="panel lobby-players-panel">
+        <p class="panel-title">CREW MANIFEST</p>
+        <div id="lobby-players" class="lobby-players"></div>
+        <div class="bot-row">
+          <button id="btn-add-bot" class="btn btn-mini">+ ADD BOT</button>
+          <button id="btn-remove-bot" class="btn btn-mini">− REMOVE BOT</button>
+        </div>
+      </div>
+      <div class="panel lobby-settings-panel">
+        <p class="panel-title">MISSION PARAMETERS</p>
+        <div id="lobby-settings"></div>
+      </div>
+    </div>
+    <div class="lobby-actions">
+      <button id="btn-leave" class="btn btn-ghost">◂ LEAVE</button>
+      <button id="btn-start" class="btn btn-primary btn-big">▸ LAUNCH MISSION</button>
+      <p id="waiting-host" class="waiting-host hidden">waiting for host to launch…</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== GAME ============================== -->
+<section id="screen-game" class="screen hidden">
+  <canvas id="game-canvas"></canvas>
+
+  <div id="hud">
+    <div id="task-bar-wrap">
+      <div class="task-bar-label">TOTAL TASKS</div>
+      <div id="task-bar"><div id="task-bar-fill"></div></div>
+    </div>
+    <div id="hud-tasks" class="panel"></div>
+    <div id="hud-role-chip"></div>
+    <div id="hud-buttons"></div>
+    <div id="dead-banner" class="hidden">💀 YOU ARE DEAD — your ghost can still finish tasks</div>
+    <div id="sabotage-banner" class="hidden">⚡ LIGHTS SABOTAGED — fix the panel in Electrical</div>
+  </div>
+
+  <!-- role reveal -->
+  <div id="overlay-intro" class="overlay hidden">
+    <div class="intro-inner">
+      <h2 id="intro-role"></h2>
+      <p id="intro-sub"></p>
+      <canvas id="intro-beans" width="700" height="160"></canvas>
+    </div>
+  </div>
+
+  <!-- task minigame -->
+  <div id="overlay-task" class="overlay overlay-dim hidden">
+    <div class="task-modal panel">
+      <div class="task-modal-head">
+        <span id="task-title"></span>
+        <button id="task-close" class="btn btn-mini">✕</button>
+      </div>
+      <div id="task-content"></div>
+    </div>
+  </div>
+
+  <!-- meeting -->
+  <div id="overlay-meeting" class="overlay hidden">
+    <div class="meeting-frame">
+      <div class="meeting-head">
+        <h2 id="meeting-title">EMERGENCY MEETING</h2>
+        <div id="meeting-timer" class="meeting-timer"></div>
+      </div>
+      <div class="meeting-body">
+        <div id="meeting-cards" class="meeting-cards"></div>
+        <div class="meeting-chat panel">
+          <p class="panel-title">COMMS</p>
+          <div id="chat-log"></div>
+          <div class="chat-row">
+            <input id="chat-input" maxlength="120" placeholder="say something…" autocomplete="off">
+            <button id="chat-send" class="btn btn-mini">▸</button>
+          </div>
+        </div>
+      </div>
+      <div class="meeting-foot">
+        <button id="btn-skip-vote" class="btn btn-secondary" disabled>SKIP VOTE</button>
+        <span id="meeting-hint"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ejection cutscene -->
+  <div id="overlay-eject" class="overlay overlay-black hidden">
+    <canvas id="eject-canvas"></canvas>
+    <p id="eject-text"></p>
+  </div>
+
+  <!-- game over -->
+  <div id="overlay-end" class="overlay overlay-black hidden">
+    <div class="end-inner">
+      <h2 id="end-title"></h2>
+      <p id="end-reason"></p>
+      <canvas id="end-beans" width="700" height="170"></canvas>
+      <p id="end-impostors"></p>
+      <div class="end-actions">
+        <button id="btn-again" class="btn btn-primary hidden">▸ PLAY AGAIN</button>
+        <button id="btn-exit" class="btn btn-ghost">EXIT TO MENU</button>
+      </div>
+      <p id="end-wait" class="waiting-host hidden">waiting for host…</p>
+    </div>
+  </div>
+</section>
+
+<div id="toast" class="hidden"></div>
+
+<script src="shared.js"></script>
+<script src="client.js"></script>
+</body>
+</html>
